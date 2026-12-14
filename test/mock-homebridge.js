@@ -44,6 +44,16 @@ http.createServer(function (req, res) {
       if (b.username === 'admin' && b.password === 'senha') return send(res, 201, { access_token: TOKEN, expires_in: 28800 });
       return send(res, 403, { message: 'Username or password is incorrect.' });
     }
+    if (req.method === 'GET' && req.url === '/feed.xml') {
+      var d = new Date().toUTCString();
+      res.writeHead(200, { 'Content-Type': 'application/rss+xml; charset=utf-8' });
+      return res.end('<?xml version="1.0" encoding="UTF-8"?><rss><channel><title>Teste</title>' +
+        '<item><title><![CDATA[Frente fria chega no fim de semana e temperatura cai até 8 °C]]></title><pubDate>' + d + '</pubDate></item>' +
+        '<item><title>Museu abre exposição gratuita de dinossauros &amp; fósseis para crianças</title><pubDate>' + d + '</pubDate></item>' +
+        '<item><title>Polícia investiga assassinato no centro</title><pubDate>' + d + '</pubDate></item>' +
+        '<item><title>Notícia velha demais</title><pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate></item>' +
+        '</channel></rss>');
+    }
     if (req.headers.authorization !== 'Bearer ' + TOKEN) return send(res, 401, { message: 'Unauthorized' });
     if (req.method === 'GET' && req.url === '/api/accessories') return send(res, 200, services);
     var m = /^\/api\/accessories\/([^/]+)$/.exec(req.url);

@@ -37,6 +37,12 @@ function loadConfig() {
   cfg.rooms = cfg.rooms || {};               // { "nome no painel": "Cômodo" }
   cfg.limits = cfg.limits || {};             // { "nome do sensor": { "min": 18, "max": 28 } }
   cfg.allOffExclude = cfg.allOffExclude || []; // nomes/ids que "Desligar tudo" não toca
+  cfg.news = cfg.news || { feeds: [] };      // sem "news" no config: faixa de notícias desligada
+  cfg.news.feeds = cfg.news.feeds || [];
+  cfg.news.refreshMinutes = cfg.news.refreshMinutes || 20;
+  cfg.news.maxItems = cfg.news.maxItems || 30;
+  cfg.news.maxAgeHours = cfg.news.maxAgeHours || 24;
+  cfg.news.blockWords = cfg.news.blockWords || [];
   cfg.allowedNetworks = cfg.allowedNetworks || [
     '127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10'
   ];
@@ -467,6 +473,9 @@ var server = http.createServer(function (req, res) {
       sendJson(res, 200, { items: items, time: Date.now() });
     });
   }
+  if (pathname === '/api/news' && req.method === 'GET') {
+    return sendJson(res, 200, { items: news.items, updated: news.updated });
+  }
   if (pathname === '/api/all-off' && req.method === 'POST') {
     return handleAllOff(req, res);
   }
@@ -482,6 +491,101 @@ var server = http.createServer(function (req, res) {
   if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res, pathname);
   res.writeHead(405); res.end();
 });
+
+/* ---------- notícias (RSS/Atom lidos pelo servidor) ---------- */
+
+var news = { items: [], updated: 0 };
+
+function fetchUrl(u, redirectsLeft, cb) {
+  var target = url.parse(u);
+  var lib = target.protocol === 'https:' ? https : http;
+  var req = lib.get({
+    hostname: target.hostname, port: target.port, path: target.path,
+    headers: { 'User-Agent': 'casa-painel/1.0 (leitor RSS)', 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml' },
+    timeout: 15000
+  }, function (res) {
+    if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
+      res.resume();
+      return fetchUrl(url.resolve(u, res.headers.location), redirectsLeft - 1, cb);
+    }
+    if (res.statusCode !== 200) { res.resume(); return cb(new Error('HTTP ' + res.statusCode)); }
+    var chunks = [], size = 0;
+    res.on('data', function (c) {
+      size += c.length;
+      if (size > 3 * 1024 * 1024) { req.destroy(new Error('feed grande demais')); return; }
+      chunks.push(c);
+    });
+    res.on('end', function () { cb(null, Buffer.concat(chunks).toString('utf8')); });
+  });
+  req.on('timeout', function () { req.destroy(new Error('timeout')); });
+  req.on('error', function (e) { cb(e); });
+}
+
+function decodeEntities(s) {
+  return s
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&#x([0-9a-f]+);/gi, function (m, h) { return String.fromCodePoint(parseInt(h, 16)); })
+    .replace(/&#(\d+);/g, function (m, d) { return String.fromCodePoint(parseInt(d, 10)); })
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+}
+
+function tagText(block, names) {
+  for (var i = 0; i < names.length; i++) {
+    var m = new RegExp('<' + names[i] + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + names[i] + '>', 'i').exec(block);
+    if (m) return decodeEntities(m[1]);
+  }
+  return '';
+}
+
+function parseFeed(xml, source) {
+  var out = [];
+  var re = /<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi, m;
+  while ((m = re.exec(xml))) {
+    var title = tagText(m[2], ['title']);
+    if (!title) continue;
+    var date = Date.parse(tagText(m[2], ['pubDate', 'published', 'updated', 'dc:date']));
+    out.push({ title: title, source: source, time: isNaN(date) ? 0 : date });
+  }
+  return out;
+}
+
+function blocked(title) {
+  var t = title.toLowerCase();
+  for (var i = 0; i < cfg.news.blockWords.length; i++) {
+    if (t.indexOf(String(cfg.news.blockWords[i]).toLowerCase()) !== -1) return true;
+  }
+  return false;
+}
+
+function refreshNews() {
+  var feeds = cfg.news.feeds;
+  if (!feeds.length) return;
+  var all = [], left = feeds.length;
+  feeds.forEach(function (f) {
+    fetchUrl(f.url, 3, function (err, xml) {
+      if (err) console.error('Notícias: falha em ' + f.name + ': ' + err.message);
+      else all = all.concat(parseFeed(xml, f.name));
+      if (--left > 0) return;
+      var minTime = Date.now() - cfg.news.maxAgeHours * 3600 * 1000;
+      var seen = {}, list = [];
+      all.sort(function (a, b) { return b.time - a.time; });
+      for (var i = 0; i < all.length && list.length < cfg.news.maxItems; i++) {
+        var it = all[i], key = it.title.toLowerCase();
+        if (seen[key] || blocked(it.title) || (it.time && it.time < minTime)) continue;
+        seen[key] = true;
+        list.push({ title: it.title, source: it.source });
+      }
+      // Se todas as fontes falharem, mantém as manchetes anteriores.
+      if (list.length) news = { items: list, updated: Date.now() };
+    });
+  });
+}
+
+refreshNews();
+setInterval(refreshNews, cfg.news.refreshMinutes * 60 * 1000);
 
 server.listen(cfg.listenPort, cfg.listenHost, function () {
   console.log('Painel da casa em http://' + cfg.listenHost + ':' + cfg.listenPort +

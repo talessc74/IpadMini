@@ -81,6 +81,24 @@ Ela segue a análise FEW (decisão em primeiro lugar) e muda o seguinte:
 Para adicionar a versão B à Tela de Início, abra `/b/` no Safari antes de tocar em
 "Adicionar à Tela de Início".
 
+## Faixa de notícias
+
+As duas versões mostram, no rodapé, uma manchete por vez, trocando a cada 12 s com
+esmaecimento. O texto não corre pela tela: assim não compete com os alertas e não pesa
+no iPad mini. O servidor no Debian lê os feeds RSS ou Atom a cada `refreshMinutes`
+(o Safari do iOS 9 não consegue buscar sites de notícia direto). Mostra só manchetes
+das últimas `maxAgeHours` horas, sem repetidas.
+
+Configuração em `news` no `config.json`:
+- `feeds`: lista de `{ "name", "url" }`. Qualquer RSS ou Atom em UTF-8 serve: jornal da
+  cidade, previsão do tempo, ciência, esportes do time da casa…
+- `blockWords`: pedaços de palavra que escondem a manchete (sem diferenciar maiúsculas).
+  O exemplo já filtra crime e violência, para a tela da sala servir para a casa toda.
+- Sem a chave `news`, a faixa não aparece.
+
+Se uma fonte falhar, as outras continuam; se todas falharem, ficam as últimas manchetes.
+Erros de feed aparecem no log do serviço (`journalctl -u casa-painel`).
+
 ## Testar sem a casa
 
 ```

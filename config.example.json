@@ -13,6 +13,19 @@
   "limits": { "Temperatura Sala": { "max": 28 }, "Umidade Sala": { "max": 70 } },
   "allOffExclude": ["Tomada Geladeira"],
 
+  "news": {
+    "feeds": [
+      { "name": "g1", "url": "https://g1.globo.com/rss/g1/" },
+      { "name": "BBC Brasil", "url": "https://feeds.bbci.co.uk/portuguese/rss.xml" }
+    ],
+    "refreshMinutes": 20,
+    "maxAgeHours": 24,
+    "maxItems": 30,
+    "blockWords": ["assassin", "homicíd", "estupr", "morto", "morta ", "mortos", "morre", "baleado",
+                   "tiroteio", "tiros", "esfaque", "sequestr", "chacina", "facção", "tráfico",
+                   "suicíd", "abuso", "agress", "feminicíd", "latrocínio", "corpo de"]
+  },
+
   "allowedNetworks": ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"],
   "cacheMs": 1500,
   "debug": false

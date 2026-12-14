@@ -82,3 +82,14 @@ h2 { margin: 18px 10px 4px 10px; font-size: 20px; font-weight: 400; color: #999;
   border-radius: 6px; background: #a33; color: #fff;
 }
 .sensor.alert .badge { background: #fff; color: #a8321e; font-weight: bold; }
+
+/* Faixa de notícias (news.js): rodapé fixo, discreto, sem cor de alerta. */
+#news {
+  display: none; position: fixed; left: 0; right: 0; bottom: 0;
+  padding: 10px 22px 14px 22px; background: #0b0b0b; border-top: 1px solid #262626;
+}
+#news span { display: block; -webkit-transition: opacity 0.6s; transition: opacity 0.6s; }
+#news.fading span { opacity: 0; }
+#news .src { font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+#news .txt { margin-top: 3px; font-size: 20px; line-height: 25px; max-height: 50px; overflow: hidden; color: #bbb; }
+body.has-news { padding-bottom: 110px; }
