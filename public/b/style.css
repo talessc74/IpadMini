@@ -89,3 +89,9 @@ h2 { margin: 16px 10px 2px 10px; font-size: 19px; font-weight: 400; color: #999;
 #news.answer .txt { color: #a8e0d3; }
 #news .txt { margin-top: 3px; font-size: 20px; line-height: 25px; max-height: 50px; overflow: hidden; color: #bbb; }
 body.has-news { padding-bottom: 110px; }
+
+/* Atalhos de playlist (music.js): links que abrem o app Música. */
+a.music { text-decoration: none; }
+.music .card { background: #23202b; color: #ddd; }
+.music .card .state { color: #8f86a8; }
+.music:active .card { background: #3a3448; }

@@ -109,6 +109,33 @@ a cada atualização da faixa, sem reiniciar o serviço.
 Se uma fonte falhar, as outras continuam; se todas falharem, ficam as últimas manchetes.
 Erros de feed aparecem no log do serviço (`journalctl -u casa-painel`).
 
+## Música: atalhos de playlist
+
+Uma seção "Música" com um botão grande por playlist. O toque abre o **app Música** direto
+na playlist; o play é dado lá, e o botão de início volta ao painel. Se houver uma caixa
+AirPlay, o app Música manda o som para ela. No iOS 9, uma página web não consegue dar
+play nem pausar o app Música, por isso o botão só abre a playlist.
+
+Como pegar o link: no app Música (iPhone, Mac ou o próprio iPad), abra a playlist →
+**Compartilhar → Copiar link**, e cole no `config.json`:
+
+```json
+"music": {
+  "playlists": [
+    { "name": "Música para Dormir", "url": "https://music.apple.com/br/playlist/..." }
+  ]
+}
+```
+
+- Links `music.apple.com` (formato de 2019 em diante) são convertidos para o formato
+  antigo `itunes.apple.com/...?app=music`, que o iOS 9 reconhece. Para desligar a
+  conversão: `"convertLinks": false`.
+- Se algum link não abrir no app Música do iPad, dá para testar outro formato por
+  playlist com `"openUrl": "..."`, que é usado do jeito que está.
+- Também aparece um botão **App Música**, que só abre o app, para as playlists sem link
+  (por exemplo, as montadas só com arquivos próprios). Para escondê-lo:
+  `"showOpenApp": false`.
+
 ## Testar sem a casa
 
 ```

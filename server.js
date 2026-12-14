@@ -46,6 +46,10 @@ function loadConfig() {
   cfg.jokes = cfg.jokes || { enabled: false }; // charadas/piadas infantis na faixa do rodapé
   cfg.jokes.every = cfg.jokes.every || 3;      // uma piada a cada N manchetes
   cfg.jokes.file = cfg.jokes.file || path.join(__dirname, 'data', 'piadas.json');
+  cfg.music = cfg.music || {};                 // atalhos de playlist do app Música
+  cfg.music.playlists = cfg.music.playlists || [];
+  cfg.music.convertLinks = cfg.music.convertLinks !== false;
+  cfg.music.showOpenApp = cfg.music.showOpenApp !== false && cfg.music.playlists.length > 0;
   cfg.allowedNetworks = cfg.allowedNetworks || [
     '127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10'
   ];
@@ -476,6 +480,9 @@ var server = http.createServer(function (req, res) {
       sendJson(res, 200, { items: items, time: Date.now() });
     });
   }
+  if (pathname === '/api/music' && req.method === 'GET') {
+    return sendJson(res, 200, musicShortcuts());
+  }
   if (pathname === '/api/news' && req.method === 'GET') {
     return sendJson(res, 200, { items: ticker.items, updated: ticker.updated });
   }
@@ -494,6 +501,29 @@ var server = http.createServer(function (req, res) {
   if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res, pathname);
   res.writeHead(405); res.end();
 });
+
+/* ---------- atalhos de playlist (app Música) ---------- */
+
+// Links de compartilhamento novos (music.apple.com, de 2019) não existem no iOS 9.
+// Converte para o formato antigo, que o iOS 9 abre no app Música:
+//   https://music.apple.com/br/playlist/nome/pl.u-abc  ->
+//   https://itunes.apple.com/br/playlist/nome/idpl.u-abc?app=music
+function legacyMusicLink(u) {
+  var m = /^https?:\/\/(?:embed\.)?music\.apple\.com\/([a-z]{2})\/playlist\/(?:([^\/?#]+)\/)?(pl\.[^\/?#]+)/i.exec(u);
+  if (!m) return u;
+  return 'https://itunes.apple.com/' + m[1] + '/playlist/' + (m[2] ? m[2] + '/' : '') + 'id' + m[3] + '?app=music';
+}
+
+function musicShortcuts() {
+  var out = [];
+  for (var i = 0; i < cfg.music.playlists.length; i++) {
+    var p = cfg.music.playlists[i];
+    if (!p || !p.name || !p.url) continue;
+    // "openUrl" no config, se existir, é usado do jeito que está (para testar outros formatos).
+    out.push({ name: p.name, url: p.openUrl || (cfg.music.convertLinks ? legacyMusicLink(p.url) : p.url) });
+  }
+  return { playlists: out, openApp: cfg.music.showOpenApp ? 'music://' : null };
+}
 
 /* ---------- notícias (RSS/Atom lidos pelo servidor) ---------- */
 
