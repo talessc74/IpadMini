@@ -19,6 +19,14 @@ body { padding: 20px 10px 30px 10px; }
   float: right; margin-top: 4px; padding: 10px 18px; font-size: 17px;
   color: #ddd; background: #2a2a2a; border-radius: 8px; text-decoration: none;
 }
+#summary {
+  margin: 0 10px 12px 10px; padding: 14px 16px; border-radius: 12px;
+  font-size: 22px; line-height: 1.3; background: #1e1e1e; color: #aaa;
+}
+#summary.ok { background: #1e1e1e; color: #aaa; }
+#summary.notice { background: #3a2e10; color: #f2d79a; }
+#summary.warn { background: #a8321e; color: #fff; }
+#summary:empty { display: none; }
 h2 { margin: 18px 10px 4px 10px; font-size: 20px; font-weight: 400; color: #999; }
 
 .hidden { display: none; }
@@ -60,15 +68,17 @@ h2 { margin: 18px 10px 4px 10px; font-size: 20px; font-weight: 400; color: #999;
 .card .state { position: absolute; left: 14px; bottom: 12px; font-size: 15px; color: #888; }
 
 .button.on .card { background: #f4f1e8; color: #222; }
-.button.on .card .state { color: #b06d00; font-weight: bold; }
+.button.on .card .state { color: #222; font-weight: bold; }
 .button.busy .card { opacity: 0.55; }
 .button.pressed .card { background: #444; }
 .button.on.pressed .card { background: #d8d3c3; }
 .button.failed .card { background: #6a2222; }
 
-.sensor.alert .card { background: #7a4a00; color: #fff; }
-.sensor.alert .card .state { color: #ffe1a6; font-weight: bold; }
+/* Âmbar/vermelho só significa alerta; "ligado" é neutro (cartão claro). */
+.sensor.alert .card { background: #a8321e; color: #fff; }
+.sensor.alert .card .state { color: #ffe0d6; font-weight: bold; }
 .badge {
   position: absolute; right: 12px; top: 12px; font-size: 12px; padding: 2px 6px;
   border-radius: 6px; background: #a33; color: #fff;
 }
+.sensor.alert .badge { background: #fff; color: #a8321e; font-weight: bold; }

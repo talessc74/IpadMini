@@ -105,21 +105,52 @@
     return c;
   }
 
+  function needsAttention(item) {
+    return !item.control && (item.alert || item.lowBattery);
+  }
+
+  // Resposta em uma linha para "preciso mudar alguma coisa na casa agora?"
+  function renderSummary() {
+    var el = $('summary');
+    if (!lastOk) { el.innerHTML = ''; el.className = ''; return; }
+    var alerts = [], battery = [], onCount = 0, doors = 0;
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (it.control && it.on) onCount++;
+      if (it.type === 'ContactSensor') doors++;
+      if (!it.control && it.alert) alerts.push(it.name + ' ' + String(it.text || '').toLowerCase());
+      if (it.lowBattery) battery.push(it.name);
+    }
+    var parts = [];
+    if (alerts.length > 2) parts.push('<b>' + alerts.length + ' alertas</b>');
+    else if (alerts.length) parts.push('<b>' + escapeHtml(alerts.join(', ')) + '</b>');
+    else parts.push(doors ? 'Portas fechadas' : 'Sem alertas');
+    parts.push(onCount === 0 ? 'nada ligado' : (onCount === 1 ? '1 ligado' : onCount + ' ligados'));
+    if (battery.length) parts.push('bateria fraca: ' + escapeHtml(battery.join(', ')));
+    var text = parts.join(' · ');
+    el.innerHTML = text.charAt(0).toUpperCase() + text.substr(1);
+    el.className = alerts.length ? 'warn' : (battery.length ? 'notice' : 'ok');
+  }
+
   function render() {
-    var controls = $('controls');
-    var sensors = $('sensors');
-    var ch = [], sh = [];
+    var ah = [], ch = [], sh = [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       var html = '<div class="' + tileClass(it) + '" data-id="' + escapeHtml(it.id) + '">' + tileHtml(it) + '</div>';
-      if (it.control) ch.push(html); else sh.push(html);
+      if (it.control) ch.push(html);
+      else if (needsAttention(it)) ah.push(html);
+      else sh.push(html);
     }
-    controls.innerHTML = ch.join('');
-    sensors.innerHTML = sh.join('');
+    $('alerts').innerHTML = ah.join('');
+    $('controls').innerHTML = ch.join('');
+    $('sensors').innerHTML = sh.join('');
+    setClass($('alerts-title'), 'hidden', ah.length === 0);
+    setClass($('controls-title'), 'hidden', ah.length === 0 || ch.length === 0);
     setClass($('sensors-title'), 'hidden', sh.length === 0);
     if (!items.length && lastOk) {
-      controls.innerHTML = '<div style="font-size:17px;padding:10px;color:#888">Nenhum acessório encontrado.</div>';
+      $('controls').innerHTML = '<div style="font-size:17px;padding:10px;color:#888">Nenhum acessório encontrado.</div>';
     }
+    renderSummary();
   }
 
   function findItem(id) {
