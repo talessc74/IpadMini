@@ -1,20 +1,24 @@
 /*
- * Faixa de notícias no rodapé. ES5 puro (Safari do iOS 9).
- * Uma manchete por vez, troca com esmaecimento: nada rolando, para não competir
+ * Faixa do rodapé: notícias e charadas. ES5 puro (Safari do iOS 9).
+ * Uma coisa por vez, troca com esmaecimento: nada rolando, para não competir
  * com os alertas da casa e não pesar no iPad mini.
- * Só aparece se o servidor tiver feeds configurados ("news" no config.json).
+ * Charadas: primeiro a pergunta, a resposta aparece alguns segundos depois.
+ * Só aparece se o servidor tiver notícias ou piadas configuradas.
  */
 (function () {
   'use strict';
 
-  var SHOW_MS = 12000;            // tempo de cada manchete
+  var NEWS_MS = 12000;            // tempo de cada manchete
+  var QUESTION_MS = 7000;         // tempo para pensar na charada
+  var ANSWER_MS = 7000;           // tempo da resposta na tela
   var FADE_MS = 600;              // igual à transição do CSS
   var RELOAD_MS = 10 * 60 * 1000; // busca a lista de novo no servidor
 
   var bar = document.getElementById('news');
   if (!bar) return;
-  var textEl = bar.getElementsByTagName('span')[1];
-  var srcEl = bar.getElementsByTagName('span')[0];
+  var spans = bar.getElementsByTagName('span');
+  var srcEl = spans[0];
+  var textEl = spans[1];
   var list = [];
   var pos = 0;
   var timer = null;
@@ -23,24 +27,42 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  function show(i) {
-    var it = list[i];
+  // Esmaece, troca o texto e volta a mostrar.
+  function swap(source, text, isAnswer) {
     bar.className = 'fading';
     setTimeout(function () {
-      srcEl.innerHTML = escapeHtml(it.source);
-      textEl.innerHTML = escapeHtml(it.title);
-      bar.className = '';
+      srcEl.innerHTML = escapeHtml(source);
+      textEl.innerHTML = escapeHtml(text);
+      bar.className = isAnswer ? 'answer' : '';
     }, FADE_MS);
   }
 
-  function next() {
+  function later(fn, ms) {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(fn, ms);
+  }
+
+  function showCurrent() {
+    var it = list[pos];
+    swap(it.source, it.title, false);
+    if (it.answer) {
+      later(function () {
+        swap('Resposta', it.answer, true);
+        later(advance, ANSWER_MS + FADE_MS);
+      }, QUESTION_MS + FADE_MS);
+    } else if (list.length > 1) {
+      later(advance, NEWS_MS + FADE_MS);
+    }
+  }
+
+  function advance() {
     if (!list.length) return;
     pos = (pos + 1) % list.length;
-    show(pos);
+    showCurrent();
   }
 
   function start() {
-    if (timer) clearInterval(timer);
+    if (timer) clearTimeout(timer);
     timer = null;
     if (!list.length) {
       bar.style.display = 'none';
@@ -50,8 +72,13 @@
     bar.style.display = 'block';
     if (!/has-news/.test(document.body.className)) document.body.className += ' has-news';
     pos = 0;
-    show(0);
-    if (list.length > 1) timer = setInterval(next, SHOW_MS);
+    showCurrent();
+  }
+
+  function sameList(a, b) {
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i].title !== b[i].title) return false;
+    return true;
   }
 
   function load() {
@@ -63,8 +90,7 @@
       var data;
       try { data = JSON.parse(xhr.responseText); } catch (e) { return; }
       var fresh = (data && data.items) || [];
-      // Só reinicia a rotação se a lista mudou.
-      if (fresh.length !== list.length || (fresh[0] && list[0] && fresh[0].title !== list[0].title) || !list.length) {
+      if (!sameList(fresh, list)) {
         list = fresh;
         start();
       }

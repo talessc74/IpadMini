@@ -43,6 +43,9 @@ function loadConfig() {
   cfg.news.maxItems = cfg.news.maxItems || 30;
   cfg.news.maxAgeHours = cfg.news.maxAgeHours || 24;
   cfg.news.blockWords = cfg.news.blockWords || [];
+  cfg.jokes = cfg.jokes || { enabled: false }; // charadas/piadas infantis na faixa do rodapé
+  cfg.jokes.every = cfg.jokes.every || 3;      // uma piada a cada N manchetes
+  cfg.jokes.file = cfg.jokes.file || path.join(__dirname, 'data', 'piadas.json');
   cfg.allowedNetworks = cfg.allowedNetworks || [
     '127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10'
   ];
@@ -474,7 +477,7 @@ var server = http.createServer(function (req, res) {
     });
   }
   if (pathname === '/api/news' && req.method === 'GET') {
-    return sendJson(res, 200, { items: news.items, updated: news.updated });
+    return sendJson(res, 200, { items: ticker.items, updated: ticker.updated });
   }
   if (pathname === '/api/all-off' && req.method === 'POST') {
     return handleAllOff(req, res);
@@ -495,6 +498,46 @@ var server = http.createServer(function (req, res) {
 /* ---------- notícias (RSS/Atom lidos pelo servidor) ---------- */
 
 var news = { items: [], updated: 0 };
+var ticker = { items: [], updated: 0 }; // notícias + piadas, na ordem em que a página mostra
+
+function loadJokes() {
+  if (!cfg.jokes.enabled) return [];
+  try {
+    var list = JSON.parse(fs.readFileSync(cfg.jokes.file, 'utf8'));
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].q && list[i].a) out.push({ title: list[i].q, answer: list[i].a, source: 'Charada' });
+    }
+    return out;
+  } catch (e) {
+    console.error('Piadas: não consegui ler ' + cfg.jokes.file + ': ' + e.message);
+    return [];
+  }
+}
+
+function shuffle(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+// Intercala uma piada a cada N manchetes. Sem notícias, só piadas. O arquivo é relido
+// a cada montagem, então dá para editar data/piadas.json sem reiniciar o serviço.
+function buildTicker() {
+  var jokes = shuffle(loadJokes());
+  var out = [], k = 0;
+  if (!news.items.length) {
+    out = jokes;
+  } else {
+    for (var i = 0; i < news.items.length; i++) {
+      out.push(news.items[i]);
+      if ((i + 1) % cfg.jokes.every === 0 && jokes.length) out.push(jokes[k++ % jokes.length]);
+    }
+  }
+  ticker = { items: out, updated: Date.now() };
+}
 
 function fetchUrl(u, redirectsLeft, cb) {
   var target = url.parse(u);
@@ -580,12 +623,17 @@ function refreshNews() {
       }
       // Se todas as fontes falharem, mantém as manchetes anteriores.
       if (list.length) news = { items: list, updated: Date.now() };
+      buildTicker();
     });
   });
 }
 
+buildTicker();
 refreshNews();
-setInterval(refreshNews, cfg.news.refreshMinutes * 60 * 1000);
+setInterval(function () {
+  if (cfg.news.feeds.length) refreshNews();
+  else buildTicker(); // só piadas: embaralha de novo de tempos em tempos
+}, cfg.news.refreshMinutes * 60 * 1000);
 
 server.listen(cfg.listenPort, cfg.listenHost, function () {
   console.log('Painel da casa em http://' + cfg.listenHost + ':' + cfg.listenPort +

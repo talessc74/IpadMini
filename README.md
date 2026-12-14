@@ -96,6 +96,16 @@ Configuração em `news` no `config.json`:
   O exemplo já filtra crime e violência, para a tela da sala servir para a casa toda.
 - Sem a chave `news`, a faixa não aparece.
 
+### Charadas e piadas para crianças
+
+Com `"jokes": { "enabled": true, "every": 3 }`, a faixa intercala uma charada a cada
+3 manchetes. Sem `news`, mostra só charadas. A pergunta aparece primeiro e a resposta
+vem 7 s depois, em verde, para dar tempo de pensar.
+
+As charadas ficam em `data/piadas.json` (`{ "q": "pergunta", "a": "resposta" }`), escritas
+à mão e revisadas para crianças. Dá para acrescentar as da família: o arquivo é relido
+a cada atualização da faixa, sem reiniciar o serviço.
+
 Se uma fonte falhar, as outras continuam; se todas falharem, ficam as últimas manchetes.
 Erros de feed aparecem no log do serviço (`journalctl -u casa-painel`).
 

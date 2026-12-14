@@ -85,5 +85,7 @@ h2 { margin: 16px 10px 2px 10px; font-size: 19px; font-weight: 400; color: #999;
 #news span { display: block; -webkit-transition: opacity 0.6s; transition: opacity 0.6s; }
 #news.fading span { opacity: 0; }
 #news .src { font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+#news.answer .src { color: #5f9f92; }
+#news.answer .txt { color: #a8e0d3; }
 #news .txt { margin-top: 3px; font-size: 20px; line-height: 25px; max-height: 50px; overflow: hidden; color: #bbb; }
 body.has-news { padding-bottom: 110px; }

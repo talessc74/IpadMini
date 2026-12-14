@@ -26,6 +26,8 @@
                    "suicíd", "abuso", "agress", "feminicíd", "latrocínio", "corpo de"]
   },
 
+  "jokes": { "enabled": true, "every": 3 },
+
   "allowedNetworks": ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"],
   "cacheMs": 1500,
   "debug": false
