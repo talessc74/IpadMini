@@ -37,7 +37,8 @@ e controlar os acessórios do Homebridge sem pareamento HomeKit.
    - `username` / `password`: um login do config-ui-x;
    - `homebridgeUrl`: normalmente `http://127.0.0.1:8581`;
    - `hide`: nomes (ou `uniqueId`) que não devem aparecer;
-   - `rename`: `{ "nome original": "nome no painel" }`.
+   - `rename`: `{ "nome original": "nome no painel" }`;
+   - `rooms`, `limits`, `allOffExclude`: usados pela versão B (veja abaixo).
    - `chmod 600 config.json` (tem senha).
 3. Testar: `node server.js` e abrir `http://IP-DO-DEBIAN:8090` num navegador.
 4. Para iniciar sozinho:
@@ -59,6 +60,26 @@ O Tailscale não roda no iOS 9, então use o **IP da rede de casa** do Debian
 O estado é atualizado a cada 4 segundos e quando o iPad volta do bloqueio.
 Ao tocar num botão, ele muda na hora; se o comando falhar, volta ao estado anterior
 e aparece uma faixa vermelha com o erro.
+
+## Versão B (`/b/`)
+
+Uma segunda versão da página, em `http://IP-DO-DEBIAN:8090/b/`. A versão A continua em `/`.
+Ela segue a análise FEW (decisão em primeiro lugar) e muda o seguinte:
+
+- O cabeçalho é a **linha-resumo** ("Porta da Frente aberta · 3 ligados"). O horário só
+  aparece quando os dados passam de 15 s sem atualização, com o aviso de que o estado
+  pode estar errado. Não há botão "Atualizar".
+- **Desligar tudo**: aparece só quando há algo ligado. O primeiro toque pede confirmação
+  ("Toque de novo: desligar 3 itens"), que some sozinha em 4 s. Itens em
+  `allOffExclude` (geladeira, roteador…) nunca são desligados por esse botão.
+- **Cômodos**: com `rooms` no `config.json`, os botões ficam ordenados por cômodo e
+  mostram o nome do cômodo no cartão. A ordem não muda ao tocar.
+- **Sensores sem alerta** (porta fechada, temperatura normal) viram uma lista
+  compacta no rodapé. Com `limits`, temperatura e umidade fora da faixa viram alerta.
+- Ícones menores.
+
+Para adicionar a versão B à Tela de Início, abra `/b/` no Safari antes de tocar em
+"Adicionar à Tela de Início".
 
 ## Testar sem a casa
 

@@ -34,6 +34,9 @@ function loadConfig() {
   cfg.hide = cfg.hide || [];
   cfg.rename = cfg.rename || {};
   cfg.cacheMs = typeof cfg.cacheMs === 'number' ? cfg.cacheMs : 1500;
+  cfg.rooms = cfg.rooms || {};               // { "nome no painel": "Cômodo" }
+  cfg.limits = cfg.limits || {};             // { "nome do sensor": { "min": 18, "max": 28 } }
+  cfg.allOffExclude = cfg.allOffExclude || []; // nomes/ids que "Desligar tudo" não toca
   cfg.allowedNetworks = cfg.allowedNetworks || [
     '127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10'
   ];
@@ -247,8 +250,10 @@ function simplify(services) {
         item.alert = c.value === 1;
         item.text = c.value === 1 ? 'FUMAÇA' : 'Normal';
       } else if ((c = findChar(svc, 'CurrentTemperature'))) {
+        item.value = c.value;
         item.text = (Math.round(c.value * 10) / 10).toString().replace('.', ',') + ' °C';
       } else if ((c = findChar(svc, 'CurrentRelativeHumidity'))) {
+        item.value = c.value;
         item.text = Math.round(c.value) + ' %';
       } else if ((c = findChar(svc, 'CurrentAmbientLightLevel'))) {
         item.text = Math.round(c.value) + ' lux';
@@ -259,7 +264,17 @@ function simplify(services) {
       if (lowBat && lowBat.value === 1) item.lowBattery = true;
     }
 
-    if (item) out.push(item);
+    if (item) {
+      if (item.control && excludedFromAllOff(item)) item.keepOn = true;
+      var room = cfg.rooms[item.name] || cfg.rooms[item.id];
+      if (room) item.room = room;
+      var lim = cfg.limits[item.name] || cfg.limits[item.id];
+      if (lim && typeof item.value === 'number') {
+        if (typeof lim.max === 'number' && item.value > lim.max) { item.alert = true; item.limitText = 'acima de ' + lim.max; }
+        if (typeof lim.min === 'number' && item.value < lim.min) { item.alert = true; item.limitText = 'abaixo de ' + lim.min; }
+      }
+      out.push(item);
+    }
   }
   out.sort(function (a, b) {
     var ga = a.control ? 0 : 1, gb = b.control ? 0 : 1;
@@ -327,7 +342,7 @@ function sendJson(res, status, obj) {
 }
 
 function serveStatic(req, res, pathname) {
-  if (pathname === '/') pathname = '/index.html';
+  if (pathname.charAt(pathname.length - 1) === '/') pathname += 'index.html';
   var file = path.normalize(path.join(PUBLIC_DIR, decodeURIComponent(pathname)));
   if (file.indexOf(PUBLIC_DIR + path.sep) !== 0) {
     res.writeHead(403); return res.end();
@@ -399,6 +414,45 @@ function putChar(res, item, characteristicType, value) {
     });
 }
 
+function excludedFromAllOff(item) {
+  for (var i = 0; i < cfg.allOffExclude.length; i++) {
+    if (cfg.allOffExclude[i] === item.id || cfg.allOffExclude[i] === item.name) return true;
+  }
+  return false;
+}
+
+// Desliga, um por vez, tudo que estiver ligado (menos o que estiver em allOffExclude).
+function handleAllOff(req, res) {
+  getState(true, function (err, items) {
+    if (err) return sendJson(res, 502, { error: err.message });
+    var todo = [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].control && items[i].on && !excludedFromAllOff(items[i])) todo.push(items[i]);
+    }
+    var failed = [];
+    var next = function (k) {
+      if (k >= todo.length) {
+        cache.at = 0;
+        return getState(true, function (e, fresh) {
+          sendJson(res, failed.length ? 502 : 200, {
+            ok: !failed.length, turnedOff: todo.length - failed.length, failed: failed,
+            error: failed.length ? 'não desligou: ' + failed.join(', ') : undefined,
+            items: e ? undefined : fresh
+          });
+        });
+      }
+      var it = todo[k];
+      hbAuthed('PUT', '/api/accessories/' + encodeURIComponent(it.id),
+        { characteristicType: it.control, value: it.control === 'Active' ? 0 : false },
+        function (e2, status) {
+          if (e2 || status < 200 || status >= 300) failed.push(it.name);
+          next(k + 1);
+        });
+    };
+    next(0);
+  });
+}
+
 var server = http.createServer(function (req, res) {
   var ip = req.socket.remoteAddress;
   if (!ipAllowed(ip)) {
@@ -412,6 +466,9 @@ var server = http.createServer(function (req, res) {
       if (err) return sendJson(res, 502, { error: err.message });
       sendJson(res, 200, { items: items, time: Date.now() });
     });
+  }
+  if (pathname === '/api/all-off' && req.method === 'POST') {
+    return handleAllOff(req, res);
   }
   if (pathname === '/api/set' && req.method === 'POST') {
     return handleSet(req, res);
