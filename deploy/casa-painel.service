@@ -1,0 +1,15 @@
+[Unit]
+Description=Painel da casa para o iPad (fala com o homebridge-config-ui-x)
+After=network-online.target homebridge.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tales
+WorkingDirectory=/home/tales/casa-painel
+ExecStart=/usr/bin/env node /home/tales/casa-painel/server.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

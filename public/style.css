@@ -1,0 +1,74 @@
+/* CSS compatível com Safari do iOS 9: sem flexbox, sem grid, sem variáveis. */
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #111;
+  color: #eee;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+body { padding: 20px 10px 30px 10px; }
+
+#top { padding: 0 10px 10px 10px; overflow: hidden; }
+#top h1 { float: left; margin: 0; font-size: 34px; font-weight: 300; }
+#status { float: left; margin: 14px 0 0 16px; font-size: 15px; color: #888; }
+#reload {
+  float: right; margin-top: 4px; padding: 10px 18px; font-size: 17px;
+  color: #ddd; background: #2a2a2a; border-radius: 8px; text-decoration: none;
+}
+h2 { margin: 18px 10px 4px 10px; font-size: 20px; font-weight: 400; color: #999; }
+
+.hidden { display: none; }
+#error {
+  margin: 0 10px 10px 10px; padding: 14px; border-radius: 10px;
+  background: #5a1d1d; color: #ffd6d6; font-size: 16px; line-height: 1.35;
+}
+
+.grid { font-size: 0; } /* remove o espaço entre inline-blocks */
+
+.tile {
+  display: inline-block;
+  vertical-align: top;
+  width: 25%;               /* iPad em pé: 4 por linha (768px) */
+  padding: 8px;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+}
+@media (orientation: landscape) { .tile { width: 20%; } } /* deitado: 5 por linha */
+
+.card {
+  position: relative;
+  height: 150px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #2b2b2b;
+  color: #ccc;
+  overflow: hidden;
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  -webkit-transition: background-color 0.15s;
+  transition: background-color 0.15s;
+}
+.button .card { cursor: pointer; }
+.card .icon { font-size: 34px; line-height: 40px; height: 40px; }
+.card .name {
+  margin-top: 10px; font-size: 18px; line-height: 21px; max-height: 42px; overflow: hidden;
+}
+.card .state { position: absolute; left: 14px; bottom: 12px; font-size: 15px; color: #888; }
+
+.button.on .card { background: #f4f1e8; color: #222; }
+.button.on .card .state { color: #b06d00; font-weight: bold; }
+.button.busy .card { opacity: 0.55; }
+.button.pressed .card { background: #444; }
+.button.on.pressed .card { background: #d8d3c3; }
+.button.failed .card { background: #6a2222; }
+
+.sensor.alert .card { background: #7a4a00; color: #fff; }
+.sensor.alert .card .state { color: #ffe1a6; font-weight: bold; }
+.badge {
+  position: absolute; right: 12px; top: 12px; font-size: 12px; padding: 2px 6px;
+  border-radius: 6px; background: #a33; color: #fff;
+}

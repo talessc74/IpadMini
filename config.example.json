@@ -1,0 +1,15 @@
+{
+  "listenHost": "0.0.0.0",
+  "listenPort": 8090,
+
+  "homebridgeUrl": "http://127.0.0.1:8581",
+  "username": "admin",
+  "password": "TROQUE-AQUI",
+
+  "hide": [],
+  "rename": {},
+
+  "allowedNetworks": ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10"],
+  "cacheMs": 1500,
+  "debug": false
+}
